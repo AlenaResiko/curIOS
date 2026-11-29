@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Focus Period",
+  "version": "0.1.0",
+  "description": "Block distracting domains during private, Pomodoro-style focus sessions.",
+  "permissions": [
+    "alarms",
+    "declarativeNetRequest",
+    "storage"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Focus Period",
+    "default_popup": "popup.html"
+  },
+  "options_page": "dashboard.html",
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "blocked.html",
+        "blocked.css",
+        "blocked.js"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Focus Period</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main class="app">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">FOCUS PERIOD</p>
+          <h1 id="phase-title">Ready to focus?</h1>
+        </div>
+        <button class="icon-button" id="settings-toggle" type="button" aria-label="Open settings" aria-expanded="false">⚙</button>
+      </header>
+
+      <section class="timer-card" aria-live="polite">
+        <div class="timer-ring" id="timer-ring">
+          <div class="timer-ring-inner">
+            <span class="phase-label" id="phase-label">READY</span>
+            <strong id="countdown">25:00</strong>
+          </div>
+        </div>
+        <p id="timer-note">Your blocked sites will stay available until you begin.</p>
+        <button class="primary-button" id="session-button" type="button">Start focus</button>
+        <button class="dashboard-button" id="dashboard-button" type="button">Open full dashboard <span aria-hidden="true">↗</span></button>
+      </section>
+
+      <section class="panel tasks-panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">TODAY'S PLAN</p>
+            <h2>Focus tasks</h2>
+          </div>
+          <span id="task-progress">0 / 0</span>
+        </div>
+        <form id="task-form">
+          <input id="task-input" maxlength="160" autocomplete="off" placeholder="Add a task…" aria-label="New task">
+          <button type="submit" aria-label="Add task">+</button>
+        </form>
+        <ul id="task-list" class="task-list"></ul>
+        <p class="empty-state" id="task-empty">Add one small, concrete thing you want to finish.</p>
+      </section>
+
+      <section class="panel settings-panel" id="settings-panel" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">PREFERENCES</p>
+            <h2>Session settings</h2>
+          </div>
+        </div>
+        <form id="settings-form">
+          <div class="duration-grid">
+            <label>Focus minutes<input id="focus-minutes" type="number" min="1" max="180" required></label>
+            <label>Break minutes<input id="break-minutes" type="number" min="1" max="60" required></label>
+          </div>
+          <label>Block lists</label>
+          <div class="preset-list" id="preset-list"></div>
+          <div class="preset-editor" id="preset-editor" hidden>
+            <label>List name<input id="preset-name" maxlength="60" autocomplete="off"></label>
+            <label>Domains<textarea id="preset-domains" rows="6" placeholder="youtube.com&#10;instagram.com"></textarea></label>
+            <p class="hint">Use one domain per line.</p>
+            <div class="editor-actions">
+              <button class="text-button" id="preset-cancel" type="button">Cancel</button>
+              <button class="small-button" id="preset-apply" type="button">Apply list changes</button>
+            </div>
+          </div>
+          <label>Blocked domains</label>
+          <div class="domain-entry">
+            <input id="domain-input" autocomplete="off" placeholder="instagram.com" aria-label="Domain to block">
+            <button id="domain-add" type="button">Add</button>
+          </div>
+          <div class="domain-list" id="domain-list"></div>
+          <p class="hint">Subdomains are included. List and domain changes apply immediately after saving; duration changes apply to the next phase.</p>
+          <button class="secondary-button" type="submit">Save settings</button>
+        </form>
+      </section>
+
+      <section class="panel history-panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">RECENT</p>
+            <h2>Focus history</h2>
+          </div>
+          <button class="text-button" id="clear-history" type="button">Clear</button>
+        </div>
+        <div id="history-list" class="history-list"></div>
+        <p class="empty-state" id="history-empty">Completed and stopped focus periods appear here.</p>
+      </section>
+
+      <p class="error-message" id="error-message" role="alert"></p>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

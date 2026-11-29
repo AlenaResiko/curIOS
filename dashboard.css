@@ -1,0 +1,224 @@
+.dashboard-body {
+  width: auto;
+  min-width: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 92% 5%, rgba(216, 85, 63, 0.13), transparent 28%),
+    radial-gradient(circle at 5% 70%, rgba(47, 143, 114, 0.1), transparent 25%),
+    var(--paper);
+}
+
+.dashboard-app {
+  width: min(1160px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 52px 0 70px;
+}
+
+.dashboard-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 30px;
+}
+
+.dashboard-header h1 {
+  font-size: clamp(36px, 5vw, 58px);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+}
+
+.dashboard-layout {
+  display: grid;
+  grid-template-columns: minmax(320px, 0.82fr) minmax(420px, 1.18fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.dashboard-column {
+  display: grid;
+  gap: 20px;
+}
+
+.dashboard-app .panel,
+.dashboard-app .timer-card {
+  margin-top: 0;
+  border-radius: 24px;
+}
+
+.dashboard-timer {
+  padding: 34px;
+}
+
+.dashboard-app .timer-ring {
+  width: 210px;
+  height: 210px;
+  margin-bottom: 22px;
+}
+
+.dashboard-app .timer-ring-inner {
+  width: 180px;
+  height: 180px;
+}
+
+.dashboard-app #countdown {
+  font-size: 50px;
+}
+
+.dashboard-app #timer-note {
+  max-width: 390px;
+  margin-right: auto;
+  margin-left: auto;
+  font-size: 13px;
+}
+
+.dashboard-app .panel {
+  padding: 24px;
+  background: rgba(255, 253, 248, 0.9);
+}
+
+.dashboard-app .tasks-panel {
+  min-height: 300px;
+}
+
+.dashboard-app .task-item {
+  padding: 11px 2px;
+}
+
+.dashboard-app .task-item span,
+.dashboard-app .history-title {
+  font-size: 14px;
+}
+
+.dashboard-app .history-item {
+  padding: 13px 0;
+}
+
+.dashboard-app .history-meta {
+  font-size: 11px;
+}
+
+.calendar-section {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #ece6da;
+}
+
+.calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 13px;
+}
+
+.calendar-header h3 {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.calendar-controls { display: flex; align-items: center; gap: 4px; }
+.calendar-controls button {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 750;
+}
+.calendar-controls button:hover { color: var(--ink); border-color: #c8bfaf; }
+
+.focus-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.calendar-weekday {
+  padding: 3px 0;
+  color: var(--muted);
+  text-align: center;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.calendar-day {
+  display: flex;
+  min-height: 62px;
+  padding: 7px;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 1px solid #e8e1d5;
+  border-radius: 10px;
+  background: #ece9e3;
+}
+.calendar-day.today { outline: 2px solid var(--focus); outline-offset: 1px; }
+.calendar-blank { visibility: hidden; }
+.calendar-date { align-self: flex-start; font-size: 10px; font-weight: 750; }
+.calendar-total { align-self: flex-end; text-align: right; font-size: 10px; font-weight: 800; }
+
+.calendar-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  margin-top: 9px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.calendar-legend i {
+  width: 92px;
+  height: 7px;
+  border: 1px solid #ded8ce;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ece9e3, #26b7ad);
+}
+
+.dashboard-app .error-message {
+  margin-top: 16px;
+}
+
+@media (max-width: 780px) {
+  .dashboard-app {
+    width: min(100% - 28px, 620px);
+    padding-top: 30px;
+  }
+
+  .dashboard-header {
+    align-items: flex-start;
+    flex-direction: column;
+    margin-bottom: 22px;
+  }
+
+  .dashboard-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .calendar-day { min-height: 54px; }
+}
+
+@media (max-width: 430px) {
+  .dashboard-app {
+    width: calc(100% - 20px);
+  }
+
+  .dashboard-app .panel,
+  .dashboard-timer {
+    padding: 18px;
+  }
+
+  .focus-calendar { gap: 3px; }
+  .calendar-day { min-height: 45px; padding: 5px; border-radius: 7px; }
+  .calendar-total { font-size: 8px; }
+
+}

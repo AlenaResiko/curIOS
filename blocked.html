@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Focus in progress</title>
+    <link rel="stylesheet" href="blocked.css">
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">FOCUS PERIOD</p>
+      <div class="illustration" aria-hidden="true">
+        <span class="stem"></span>
+        <span class="leaf leaf-one"></span>
+        <span class="leaf leaf-two"></span>
+        <span class="sun"></span>
+      </div>
+      <h1>This site can wait.</h1>
+      <p class="message">You chose to protect this focus period. Your next break starts in:</p>
+      <strong id="countdown">--:--</strong>
+      <section id="tasks-section" hidden>
+        <p class="tasks-label">YOUR PLAN</p>
+        <ul id="tasks"></ul>
+      </section>
+      <button id="stop-button" type="button">Stop focus session</button>
+      <p class="footnote">Stopping is always available for emergencies. You’ll need to reopen the site afterward.</p>
+      <p id="error" role="alert"></p>
+    </main>
+    <script src="blocked.js"></script>
+  </body>
+</html>
