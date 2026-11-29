@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Focus Period",
   "version": "0.1.0",
-  "description": "Block distracting domains during private, Pomodoro-style focus sessions.",
+  "description": "Block distracting domains during private, timed focus sessions.",
   "permissions": [
     "alarms",
     "declarativeNetRequest",

@@ -1,6 +1,6 @@
 # Focus Period
 
-A small, private Chrome extension for Pomodoro-style focus sessions. During a focus period it blocks the domains you choose, then automatically makes them available during each break.
+A small, private Chrome extension for timed focus sessions. During a focus period it blocks the domains you choose, then automatically makes them available during each break.
 
 ## Install locally
 
@@ -19,7 +19,7 @@ Chrome may show a broad site-access warning because the extension needs to redir
    Select **No social** to enable the bundled social-media block list. Use **Edit** to rename the list or change its domains, then save the settings.
 2. Add a short task checklist.
 3. Click **Start focus**.
-4. Blocked domains redirect to a focus page until the break begins. The extension also checks already-open tabs and subsequent tab URL changes so app-style sites such as X cannot remain open during focus.
+4. Blocked domains redirect to a focus page until the break begins.
 5. Use **Stop session** from the popup or block page when you need to end the cycle.
 
 The extension continues alternating between focus and break periods until stopped. Changes made in this folder require clicking the refresh icon for the extension on `chrome://extensions`.
