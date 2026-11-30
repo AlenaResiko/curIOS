@@ -102,7 +102,19 @@ h2 { margin-bottom: 0; font-size: 16px; }
 }
 
 .primary-button { padding: 12px 16px; color: white; background: var(--focus); }
-.primary-button.stop { color: var(--focus); background: var(--focus-soft); }
+.primary-button.continue { background: var(--break); }
+.session-actions { display: grid; grid-template-columns: 1fr; gap: 7px; }
+.session-actions:has(.stop-session-button:not([hidden])) { grid-template-columns: 1fr auto; }
+.stop-session-button {
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-weight: 750;
+}
+.stop-session-button:hover { border-color: var(--focus); color: var(--focus); }
 .secondary-button { margin-top: 12px; padding: 10px 14px; background: var(--ink); color: white; }
 .dashboard-button {
   width: 100%;

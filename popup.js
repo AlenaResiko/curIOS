@@ -13,6 +13,7 @@ const elements = {
   timerRing: document.querySelector("#timer-ring"),
   timerNote: document.querySelector("#timer-note"),
   sessionButton: document.querySelector("#session-button"),
+  stopSessionButton: document.querySelector("#stop-session-button"),
   dashboardButton: document.querySelector("#dashboard-button"),
   settingsToggle: document.querySelector("#settings-toggle"),
   settingsPanel: document.querySelector("#settings-panel"),
@@ -71,6 +72,7 @@ function renderTimer() {
   const phase = active?.phase;
   const focus = phase === "focus";
   const breaking = phase === "break";
+  const paused = Boolean(active?.paused);
   const enabledListIds = new Set(data.settings.enabledPresets);
   const blockedDomains = new Set([
     ...data.settings.blockedDomains,
@@ -80,21 +82,29 @@ function renderTimer() {
   ]);
 
   if (elements.phaseTitle) {
-    elements.phaseTitle.textContent = focus
+    elements.phaseTitle.textContent = paused
+      ? "Session paused"
+      : focus
       ? "Deep work in progress"
       : breaking
         ? "Take a real break"
         : "Ready to focus?";
   }
-  elements.phaseLabel.textContent = focus ? "FOCUS" : breaking ? "BREAK" : "READY";
-  elements.timerNote.textContent = focus
+  elements.phaseLabel.textContent = paused ? "PAUSED" : focus ? "FOCUS" : breaking ? "BREAK" : "READY";
+  elements.timerNote.textContent = paused
+    ? "The timer is paused. Blocked sites are available until you continue."
+    : focus
     ? `${blockedDomains.size} domain${blockedDomains.size === 1 ? " is" : "s are"} blocked until break.`
     : breaking
       ? "Blocked sites are available. The next focus period starts automatically."
       : "Your blocked sites will stay available until you begin.";
-  elements.sessionButton.textContent = active ? "Stop session" : "Start focus";
-  elements.sessionButton.classList.toggle("stop", Boolean(active));
-  elements.timerRing.style.setProperty("--ring-color", breaking ? "var(--break)" : "var(--focus)");
+  elements.sessionButton.textContent = !active ? "Start focus" : paused ? "Continue" : "Pause";
+  elements.sessionButton.classList.toggle("continue", paused);
+  elements.stopSessionButton.hidden = !active;
+  elements.timerRing.style.setProperty(
+    "--ring-color",
+    paused ? "var(--muted)" : breaking ? "var(--break)" : "var(--focus)"
+  );
 
   updateCountdown();
 }
@@ -108,8 +118,10 @@ function updateCountdown() {
     return;
   }
 
-  const now = Date.now();
-  const remainingMs = Math.max(0, data.active.phaseEndsAt - now);
+  const paused = Boolean(data.active.paused);
+  const remainingMs = paused
+    ? Math.max(0, data.active.remainingMs)
+    : Math.max(0, data.active.phaseEndsAt - Date.now());
   const remainingSeconds = Math.ceil(remainingMs / 1000);
   const minutes = Math.floor(remainingSeconds / 60);
   const seconds = remainingSeconds % 60;
@@ -119,7 +131,7 @@ function updateCountdown() {
   elements.countdown.textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
   elements.timerRing.style.setProperty("--progress", `${progress * 360}deg`);
 
-  if (remainingMs === 0) refreshState();
+  if (!paused && remainingMs === 0) refreshState();
 }
 
 function renderTasks() {
@@ -460,12 +472,30 @@ elements.sessionButton.addEventListener("click", async () => {
   clearError();
   elements.sessionButton.disabled = true;
   try {
-    data = await send(data.active ? "STOP_SESSION" : "START_SESSION");
+    const action = !data.active
+      ? "START_SESSION"
+      : data.active.paused
+        ? "RESUME_SESSION"
+        : "PAUSE_SESSION";
+    data = await send(action);
     render();
   } catch (error) {
     showError(error);
   } finally {
     elements.sessionButton.disabled = false;
+  }
+});
+
+elements.stopSessionButton.addEventListener("click", async () => {
+  clearError();
+  elements.stopSessionButton.disabled = true;
+  try {
+    data = await send("STOP_SESSION");
+    render();
+  } catch (error) {
+    showError(error);
+  } finally {
+    elements.stopSessionButton.disabled = false;
   }
 });
 

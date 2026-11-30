@@ -22,8 +22,11 @@
         <p class="tasks-label">YOUR PLAN</p>
         <ul id="tasks"></ul>
       </section>
-      <button id="stop-button" type="button">Stop focus session</button>
-      <p class="footnote">Stopping is always available for emergencies. You’ll need to reopen the site afterward.</p>
+      <div class="session-actions">
+        <button id="pause-button" type="button">Pause session</button>
+        <button id="stop-button" class="end-button" type="button">End session</button>
+      </div>
+      <p class="footnote">Pausing freezes the timer and makes blocked sites available. Continue whenever you’re ready from the extension.</p>
       <p id="error" role="alert"></p>
     </main>
     <script src="blocked.js"></script>

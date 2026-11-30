@@ -98,7 +98,7 @@ function effectiveBlockedDomains(settings) {
 async function syncBlocking(data) {
   const existing = await chrome.declarativeNetRequest.getDynamicRules();
   const removeRuleIds = existing.map((rule) => rule.id);
-  const addRules = data.active?.phase === "focus"
+  const addRules = data.active?.phase === "focus" && !data.active.paused
     ? focusRules(effectiveBlockedDomains(data.settings))
     : [];
 
@@ -120,7 +120,7 @@ function isBlockedUrl(url, domains) {
 }
 
 async function redirectBlockedTabs(data, tabs) {
-  if (data.active?.phase !== "focus") return;
+  if (data.active?.phase !== "focus" || data.active.paused) return;
 
   const domains = effectiveBlockedDomains(data.settings);
   const candidates = tabs || await chrome.tabs.query({});
@@ -145,6 +145,12 @@ async function syncAlarmAndBadge(data) {
     return;
   }
 
+  if (data.active.paused) {
+    await chrome.action.setBadgeBackgroundColor({ color: "#718078" });
+    await chrome.action.setBadgeText({ text: "PAU" });
+    return;
+  }
+
   await chrome.alarms.create(PHASE_ALARM, { when: data.active.phaseEndsAt });
   const isFocus = data.active.phase === "focus";
   await chrome.action.setBadgeBackgroundColor({
@@ -159,7 +165,8 @@ function snapshotTasks(tasks) {
 
 function focusHistoryEntry(data, endedAt, status) {
   const active = data.active;
-  const elapsedMs = Math.max(0, endedAt - active.phaseStartedAt);
+  const elapsedUntil = active.paused ? active.pausedAt : endedAt;
+  const elapsedMs = Math.max(0, elapsedUntil - active.phaseStartedAt);
 
   return {
     id: crypto.randomUUID(),
@@ -208,9 +215,51 @@ async function stopSession() {
   return data;
 }
 
+async function pauseSession() {
+  const data = await readData();
+  if (!data.active || data.active.paused) return data;
+
+  const now = Date.now();
+  if (data.active.phaseEndsAt <= now) return advancePhase();
+
+  data.active.paused = true;
+  data.active.pausedAt = now;
+  data.active.remainingMs = Math.max(0, data.active.phaseEndsAt - now);
+
+  await writeData(data);
+  await syncBlocking(data);
+  await syncAlarmAndBadge(data);
+  return data;
+}
+
+async function resumeSession() {
+  const data = await readData();
+  if (!data.active || !data.active.paused) return data;
+
+  const now = Date.now();
+  const pausedDuration = Math.max(0, now - data.active.pausedAt);
+  data.active.phaseStartedAt += pausedDuration;
+  data.active.phaseEndsAt = now + Math.max(0, data.active.remainingMs);
+  delete data.active.paused;
+  delete data.active.pausedAt;
+  delete data.active.remainingMs;
+
+  await writeData(data);
+  await syncBlocking(data);
+  await redirectBlockedTabs(data);
+  await syncAlarmAndBadge(data);
+  return data;
+}
+
 async function advancePhase() {
   const data = await readData();
   if (!data.active) return data;
+
+  if (data.active.paused) {
+    await syncBlocking(data);
+    await syncAlarmAndBadge(data);
+    return data;
+  }
 
   const now = Date.now();
   if (data.active.phaseEndsAt > now + 1000) {
@@ -326,7 +375,7 @@ function normalizeBlockLists(blockLists) {
 
 async function reconcile() {
   const data = await readData();
-  if (data.active && data.active.phaseEndsAt <= Date.now()) {
+  if (data.active && !data.active.paused && data.active.phaseEndsAt <= Date.now()) {
     return advancePhase();
   }
 
@@ -353,7 +402,7 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
 
   runSerially(async () => {
     const data = await readData();
-    if (data.active?.phase !== "focus") return;
+    if (data.active?.phase !== "focus" || data.active.paused) return;
 
     const domains = effectiveBlockedDomains(data.settings);
     if (!isBlockedUrl(changeInfo.url, domains)) return;
@@ -365,6 +414,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   const operations = {
     GET_STATE: reconcile,
     START_SESSION: startSession,
+    PAUSE_SESSION: pauseSession,
+    RESUME_SESSION: resumeSession,
     STOP_SESSION: stopSession,
     SAVE_SETTINGS: () => saveSettings(message.settings),
     SAVE_TASKS: () => saveTasks(message.tasks),

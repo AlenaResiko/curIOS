@@ -1,4 +1,5 @@
 const countdown = document.querySelector("#countdown");
+const pauseButton = document.querySelector("#pause-button");
 const stopButton = document.querySelector("#stop-button");
 const tasksSection = document.querySelector("#tasks-section");
 const tasksList = document.querySelector("#tasks");
@@ -14,15 +15,24 @@ async function send(type) {
 function render() {
   if (!data?.active || data.active.phase !== "focus") {
     countdown.textContent = "00:00";
-    stopButton.textContent = "Focus session ended — go back";
-    stopButton.dataset.ended = "true";
+    pauseButton.textContent = "Focus session ended — go back";
+    pauseButton.dataset.ended = "true";
+    stopButton.hidden = true;
     return;
   }
 
-  const remainingSeconds = Math.max(0, Math.ceil((data.active.phaseEndsAt - Date.now()) / 1000));
+  const paused = Boolean(data.active.paused);
+  const remainingMs = paused
+    ? data.active.remainingMs
+    : data.active.phaseEndsAt - Date.now();
+  const remainingSeconds = Math.max(0, Math.ceil(remainingMs / 1000));
   const minutes = Math.floor(remainingSeconds / 60);
   const seconds = remainingSeconds % 60;
   countdown.textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  pauseButton.textContent = paused ? "Session paused — go back" : "Pause session";
+  pauseButton.dataset.paused = paused ? "true" : "false";
+  delete pauseButton.dataset.ended;
+  stopButton.hidden = false;
 
   tasksList.replaceChildren();
   const openTasks = data.tasks.filter((task) => !task.done).slice(0, 5);
@@ -33,7 +43,7 @@ function render() {
     tasksList.append(item);
   }
 
-  if (remainingSeconds === 0) refresh();
+  if (!paused && remainingSeconds === 0) refresh();
 }
 
 async function refresh() {
@@ -45,18 +55,31 @@ async function refresh() {
   }
 }
 
-stopButton.addEventListener("click", async () => {
-  if (stopButton.dataset.ended === "true") {
+pauseButton.addEventListener("click", async () => {
+  if (pauseButton.dataset.ended === "true" || pauseButton.dataset.paused === "true") {
     history.back();
     return;
   }
 
+  pauseButton.disabled = true;
+  try {
+    data = await send("PAUSE_SESSION");
+    render();
+  } catch (error) {
+    errorMessage.textContent = error.message;
+  } finally {
+    pauseButton.disabled = false;
+  }
+});
+
+stopButton.addEventListener("click", async () => {
   stopButton.disabled = true;
   try {
     data = await send("STOP_SESSION");
     render();
   } catch (error) {
     errorMessage.textContent = error.message;
+  } finally {
     stopButton.disabled = false;
   }
 });
