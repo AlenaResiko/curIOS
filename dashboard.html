@@ -27,7 +27,7 @@
                 <strong id="countdown">25:00</strong>
               </div>
             </div>
-            <p id="timer-note">Your blocked sites will stay available until you begin.</p>
+            <p id="timer-note">Your focus-session sites stay available until you begin.</p>
             <div class="session-actions">
               <button class="primary-button" id="session-button" type="button">Start focus</button>
               <button class="stop-session-button" id="stop-session-button" type="button" hidden>End session</button>
@@ -64,6 +64,25 @@
               </div>
               <div class="domain-list" id="domain-list"></div>
               <p class="hint">Subdomains are included. List and domain changes apply immediately after saving; duration changes apply to the next phase.</p>
+              <div class="always-off-settings">
+                <div class="always-off-heading">
+                  <div>
+                    <p class="eyebrow">ALWAYS OFF</p>
+                    <h3>Block outside focus</h3>
+                  </div>
+                  <label class="always-off-toggle">
+                    <input id="always-off-enabled" type="checkbox">
+                    <span>Enabled</span>
+                  </label>
+                </div>
+                <label>Always-off domains</label>
+                <div class="domain-entry">
+                  <input id="always-off-input" autocomplete="off" placeholder="example.com" aria-label="Domain to keep always off">
+                  <button id="always-off-add" type="button">Add</button>
+                </div>
+                <div class="domain-list always-off-list" id="always-off-list"></div>
+                <p class="hint">These sites stay blocked during focus, breaks, pauses, and stopped sessions. The switch applies immediately.</p>
+              </div>
               <button class="secondary-button" type="submit">Save settings</button>
             </form>
           </section>

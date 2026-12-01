@@ -22,6 +22,7 @@
   "web_accessible_resources": [
     {
       "resources": [
+        "always-off.html",
         "blocked.html",
         "blocked.css",
         "blocked.js"

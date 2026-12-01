@@ -25,7 +25,9 @@ const DEFAULT_DATA = {
     breakMinutes: 5,
     enabledPresets: [],
     blockLists: DEFAULT_BLOCK_LISTS,
-    blockedDomains: ["youtube.com", "bbc.com", "bbc.co.uk"]
+    blockedDomains: ["youtube.com", "bbc.com", "bbc.co.uk"],
+    alwaysOffEnabled: true,
+    alwaysOffDomains: []
   },
   tasks: [],
   active: null,
@@ -60,7 +62,11 @@ function mergeData(data) {
       blockLists,
       blockedDomains: Array.isArray(data.settings?.blockedDomains)
         ? data.settings.blockedDomains
-        : [...DEFAULT_DATA.settings.blockedDomains]
+        : [...DEFAULT_DATA.settings.blockedDomains],
+      alwaysOffEnabled: data.settings?.alwaysOffEnabled !== false,
+      alwaysOffDomains: Array.isArray(data.settings?.alwaysOffDomains)
+        ? normalizeDomains(data.settings.alwaysOffDomains)
+        : []
     },
     tasks: Array.isArray(data.tasks) ? data.tasks : [],
     active: data.active || null,
@@ -72,13 +78,13 @@ async function writeData(data) {
   await chrome.storage.local.set({ [STORAGE_KEY]: data });
 }
 
-function focusRules(domains) {
+function blockingRules(domains, startingId, extensionPath, priority = 1) {
   return domains.map((domain, index) => ({
-    id: index + 1,
-    priority: 1,
+    id: startingId + index,
+    priority,
     action: {
       type: "redirect",
-      redirect: { extensionPath: "/blocked.html" }
+      redirect: { extensionPath }
     },
     condition: {
       requestDomains: [domain],
@@ -98,9 +104,17 @@ function effectiveBlockedDomains(settings) {
 async function syncBlocking(data) {
   const existing = await chrome.declarativeNetRequest.getDynamicRules();
   const removeRuleIds = existing.map((rule) => rule.id);
-  const addRules = data.active?.phase === "focus" && !data.active.paused
-    ? focusRules(effectiveBlockedDomains(data.settings))
+  const alwaysOffDomains = data.settings.alwaysOffEnabled
+    ? data.settings.alwaysOffDomains
     : [];
+  const alwaysOffSet = new Set(alwaysOffDomains);
+  const focusDomains = data.active?.phase === "focus" && !data.active.paused
+    ? effectiveBlockedDomains(data.settings).filter((domain) => !alwaysOffSet.has(domain))
+    : [];
+  const addRules = [
+    ...blockingRules(alwaysOffDomains, 1, "/always-off.html", 2),
+    ...blockingRules(focusDomains, alwaysOffDomains.length + 1, "/blocked.html")
+  ];
 
   await chrome.declarativeNetRequest.updateDynamicRules({
     removeRuleIds,
@@ -120,16 +134,28 @@ function isBlockedUrl(url, domains) {
 }
 
 async function redirectBlockedTabs(data, tabs) {
-  if (data.active?.phase !== "focus" || data.active.paused) return;
+  const alwaysOffDomains = data.settings.alwaysOffEnabled
+    ? data.settings.alwaysOffDomains
+    : [];
+  const focusDomains = data.active?.phase === "focus" && !data.active.paused
+    ? effectiveBlockedDomains(data.settings)
+    : [];
+  if (!alwaysOffDomains.length && !focusDomains.length) return;
 
-  const domains = effectiveBlockedDomains(data.settings);
   const candidates = tabs || await chrome.tabs.query({});
   await Promise.all(candidates.map(async (tab) => {
-    if (tab.id == null || !isBlockedUrl(tab.url, domains)) return;
+    if (tab.id == null) return;
+
+    const extensionPage = isBlockedUrl(tab.url, alwaysOffDomains)
+      ? "always-off.html"
+      : isBlockedUrl(tab.url, focusDomains)
+        ? "blocked.html"
+        : null;
+    if (!extensionPage) return;
 
     try {
       await chrome.tabs.update(tab.id, {
-        url: chrome.runtime.getURL("blocked.html")
+        url: chrome.runtime.getURL(extensionPage)
       });
     } catch (error) {
       console.warn(`Could not redirect blocked tab ${tab.id}:`, error);
@@ -299,8 +325,27 @@ async function saveSettings(settings) {
       ? [...new Set(settings.enabledPresets)].filter((preset) => blockListIds.has(preset))
       : [],
     blockLists,
-    blockedDomains: normalizeDomains(settings.blockedDomains)
+    blockedDomains: normalizeDomains(settings.blockedDomains),
+    alwaysOffEnabled: typeof settings.alwaysOffEnabled === "boolean"
+      ? settings.alwaysOffEnabled
+      : data.settings.alwaysOffEnabled,
+    alwaysOffDomains: Array.isArray(settings.alwaysOffDomains)
+      ? normalizeDomains(settings.alwaysOffDomains)
+      : data.settings.alwaysOffDomains
   };
+
+  await writeData(data);
+  await syncBlocking(data);
+  await redirectBlockedTabs(data);
+  return data;
+}
+
+async function setAlwaysOffEnabled(enabled, domains) {
+  const data = await readData();
+  data.settings.alwaysOffEnabled = Boolean(enabled);
+  if (Array.isArray(domains)) {
+    data.settings.alwaysOffDomains = normalizeDomains(domains);
+  }
 
   await writeData(data);
   await syncBlocking(data);
@@ -402,10 +447,6 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
 
   runSerially(async () => {
     const data = await readData();
-    if (data.active?.phase !== "focus" || data.active.paused) return;
-
-    const domains = effectiveBlockedDomains(data.settings);
-    if (!isBlockedUrl(changeInfo.url, domains)) return;
     await redirectBlockedTabs(data, [{ ...tab, id: tabId, url: changeInfo.url }]);
   });
 });
@@ -418,6 +459,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     RESUME_SESSION: resumeSession,
     STOP_SESSION: stopSession,
     SAVE_SETTINGS: () => saveSettings(message.settings),
+    SET_ALWAYS_OFF_ENABLED: () => setAlwaysOffEnabled(message.enabled, message.domains),
     SAVE_TASKS: () => saveTasks(message.tasks),
     DELETE_HISTORY_ENTRY: () => deleteHistoryEntry(message.id),
     CLEAR_HISTORY: clearHistory

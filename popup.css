@@ -150,8 +150,17 @@ input {
   background: white;
 }
 input:focus { border-color: var(--break); box-shadow: 0 0 0 3px rgba(47, 143, 114, 0.12); }
-#task-input, #domain-input { flex: 1; padding: 9px 11px; }
+#task-input, #domain-input, #always-off-input { flex: 1; padding: 9px 11px; }
 #task-form button, #domain-add {
+  border: 0;
+  border-radius: 10px;
+  background: var(--ink);
+  color: white;
+  cursor: pointer;
+  font-weight: 800;
+}
+#always-off-add {
+  padding: 0 13px;
   border: 0;
   border-radius: 10px;
   background: var(--ink);
@@ -249,6 +258,30 @@ label input { width: 100%; padding: 8px 10px; color: var(--ink); }
 .domain-pill { display: inline-flex; align-items: center; gap: 4px; padding: 5px 7px 5px 9px; border-radius: 999px; background: var(--focus-soft); font-size: 11px; }
 .remove-domain { padding: 0 2px; }
 .hint { margin: 8px 0 0; color: var(--muted); font-size: 10px; }
+
+.always-off-settings {
+  margin-top: 18px;
+  padding-top: 17px;
+  border-top: 1px solid var(--line);
+}
+.always-off-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.always-off-heading h3 { margin: 0; font-size: 14px; }
+.always-off-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 11px;
+}
+.always-off-toggle input { width: 17px; height: 17px; accent-color: var(--break); }
+.always-off-list .domain-pill { background: #e5e7e2; }
 
 .text-button { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 11px; }
 .history-item { display: grid; grid-template-columns: auto 1fr auto; gap: 9px; align-items: center; padding: 9px 0; border-bottom: 1px solid #ece6da; }

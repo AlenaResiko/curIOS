@@ -20,7 +20,9 @@ Chrome may show a broad site-access warning because the extension needs to redir
 2. Add a short task checklist.
 3. Click **Start focus**.
 4. Blocked domains redirect to a focus page until the break begins.
-5. Use **Pause** to freeze the timer and temporarily make blocked sites available. Use **Continue** to resume from the same remaining time, or **End session** to finish the cycle completely.
+5. Use **Pause** to freeze the timer and temporarily make focus-session sites available. Use **Continue** to resume from the same remaining time, or **End session** to finish the cycle completely.
+
+The full dashboard also includes an editable **Always off** list. Domains in this list remain blocked during focus, breaks, pauses, and stopped sessions. Its dashboard-only master switch applies immediately when you need temporary access.
 
 The extension continues alternating between focus and break periods until stopped. Changes made in this folder require clicking the refresh icon for the extension on `chrome://extensions`.
 

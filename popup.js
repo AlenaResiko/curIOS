@@ -1,5 +1,6 @@
 let data = null;
 let draftDomains = [];
+let draftAlwaysOffDomains = [];
 let draftPresets = [];
 let draftBlockLists = [];
 let editingBlockListId = null;
@@ -29,6 +30,10 @@ const elements = {
   domainInput: document.querySelector("#domain-input"),
   domainAdd: document.querySelector("#domain-add"),
   domainList: document.querySelector("#domain-list"),
+  alwaysOffEnabled: document.querySelector("#always-off-enabled"),
+  alwaysOffInput: document.querySelector("#always-off-input"),
+  alwaysOffAdd: document.querySelector("#always-off-add"),
+  alwaysOffList: document.querySelector("#always-off-list"),
   taskForm: document.querySelector("#task-form"),
   taskInput: document.querySelector("#task-input"),
   taskList: document.querySelector("#task-list"),
@@ -57,6 +62,16 @@ function showError(error) {
 
 function clearError() {
   elements.errorMessage.textContent = "";
+}
+
+function savedAlwaysOffDomains() {
+  return Array.isArray(data?.settings?.alwaysOffDomains)
+    ? data.settings.alwaysOffDomains
+    : [];
+}
+
+function isAlwaysOffEnabled() {
+  return data?.settings?.alwaysOffEnabled !== false;
 }
 
 function render() {
@@ -92,12 +107,12 @@ function renderTimer() {
   }
   elements.phaseLabel.textContent = paused ? "PAUSED" : focus ? "FOCUS" : breaking ? "BREAK" : "READY";
   elements.timerNote.textContent = paused
-    ? "The timer is paused. Blocked sites are available until you continue."
+    ? "The timer is paused. Focus-session sites are available until you continue."
     : focus
     ? `${blockedDomains.size} domain${blockedDomains.size === 1 ? " is" : "s are"} blocked until break.`
     : breaking
-      ? "Blocked sites are available. The next focus period starts automatically."
-      : "Your blocked sites will stay available until you begin.";
+      ? "Focus-session sites are available. The next focus period starts automatically."
+      : "Your focus-session sites stay available until you begin.";
   elements.sessionButton.textContent = !active ? "Start focus" : paused ? "Continue" : "Pause";
   elements.sessionButton.classList.toggle("continue", paused);
   elements.stopSessionButton.hidden = !active;
@@ -170,6 +185,10 @@ function renderSettings() {
   elements.breakMinutes.value = data.settings.breakMinutes;
   elements.presetList.replaceChildren();
   elements.domainList.replaceChildren();
+  if (elements.alwaysOffEnabled) {
+    elements.alwaysOffEnabled.checked = isAlwaysOffEnabled();
+    elements.alwaysOffList.replaceChildren();
+  }
 
   for (const list of draftBlockLists) {
     const row = document.createElement("div");
@@ -223,6 +242,27 @@ function renderSettings() {
 
     pill.append(remove);
     elements.domainList.append(pill);
+  }
+
+  if (elements.alwaysOffList) {
+    for (const domain of draftAlwaysOffDomains) {
+      const pill = document.createElement("span");
+      pill.className = "domain-pill";
+      pill.append(document.createTextNode(domain));
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "remove-domain";
+      remove.textContent = "×";
+      remove.setAttribute("aria-label", `Remove ${domain} from Always off`);
+      remove.addEventListener("click", () => {
+        draftAlwaysOffDomains = draftAlwaysOffDomains.filter((item) => item !== domain);
+        renderSettings();
+      });
+
+      pill.append(remove);
+      elements.alwaysOffList.append(pill);
+    }
   }
 }
 
@@ -372,6 +412,7 @@ async function refreshState() {
     data = nextData;
     if (phaseChanged || settingsChanged) {
       draftDomains = [...data.settings.blockedDomains];
+      draftAlwaysOffDomains = [...savedAlwaysOffDomains()];
       draftPresets = [...data.settings.enabledPresets];
       draftBlockLists = structuredClone(data.settings.blockLists);
     }
@@ -425,6 +466,18 @@ function addDraftDomain() {
   }
   if (!draftDomains.includes(domain)) draftDomains.push(domain);
   elements.domainInput.value = "";
+  renderSettings();
+}
+
+function addAlwaysOffDomain() {
+  clearError();
+  const domain = normalizeDomain(elements.alwaysOffInput.value);
+  if (!domain) {
+    showError(new Error("Enter a domain such as example.com."));
+    return;
+  }
+  if (!draftAlwaysOffDomains.includes(domain)) draftAlwaysOffDomains.push(domain);
+  elements.alwaysOffInput.value = "";
   renderSettings();
 }
 
@@ -527,6 +580,7 @@ elements.taskForm.addEventListener("submit", async (event) => {
 });
 
 elements.domainAdd.addEventListener("click", addDraftDomain);
+elements.alwaysOffAdd?.addEventListener("click", addAlwaysOffDomain);
 elements.presetApply.addEventListener("click", applyBlockListEdit);
 elements.presetCancel.addEventListener("click", closeBlockListEditor);
 
@@ -534,6 +588,31 @@ elements.domainInput.addEventListener("keydown", (event) => {
   if (event.key === "Enter") {
     event.preventDefault();
     addDraftDomain();
+  }
+});
+
+elements.alwaysOffInput?.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    addAlwaysOffDomain();
+  }
+});
+
+elements.alwaysOffEnabled?.addEventListener("change", async () => {
+  clearError();
+  elements.alwaysOffEnabled.disabled = true;
+  try {
+    data = await send("SET_ALWAYS_OFF_ENABLED", {
+      enabled: elements.alwaysOffEnabled.checked,
+      domains: draftAlwaysOffDomains
+    });
+    draftAlwaysOffDomains = [...savedAlwaysOffDomains()];
+    render();
+  } catch (error) {
+    showError(error);
+    elements.alwaysOffEnabled.checked = isAlwaysOffEnabled();
+  } finally {
+    elements.alwaysOffEnabled.disabled = false;
   }
 });
 
@@ -547,10 +626,13 @@ elements.settingsForm.addEventListener("submit", async (event) => {
         breakMinutes: elements.breakMinutes.value,
         enabledPresets: draftPresets,
         blockLists: draftBlockLists,
-        blockedDomains: draftDomains
+        blockedDomains: draftDomains,
+        alwaysOffEnabled: isAlwaysOffEnabled(),
+        alwaysOffDomains: draftAlwaysOffDomains
       }
     });
     draftDomains = [...data.settings.blockedDomains];
+    draftAlwaysOffDomains = [...savedAlwaysOffDomains()];
     draftPresets = [...data.settings.enabledPresets];
     draftBlockLists = structuredClone(data.settings.blockLists);
     closeBlockListEditor();
@@ -589,6 +671,7 @@ elements.calendarNext?.addEventListener("click", () => {
 (async function initialize() {
   await refreshState();
   draftDomains = [...data.settings.blockedDomains];
+  draftAlwaysOffDomains = [...savedAlwaysOffDomains()];
   draftPresets = [...data.settings.enabledPresets];
   draftBlockLists = structuredClone(data.settings.blockLists);
   render();

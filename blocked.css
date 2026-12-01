@@ -39,5 +39,15 @@ li.done { color: #718078; text-decoration: line-through; }
 .session-actions { display: flex; justify-content: center; gap: 8px; margin-top: 28px; }
 button { padding: 12px 18px; border: 0; border-radius: 11px; color: #a13d2f; background: #f5d8ce; cursor: pointer; font: inherit; font-weight: 800; }
 .end-button { border: 1px solid #ded7c8; color: #718078; background: transparent; }
+.dashboard-link {
+  display: inline-block;
+  margin-top: 28px;
+  padding: 12px 18px;
+  border-radius: 11px;
+  background: #d4ebe2;
+  color: #246d58;
+  font-weight: 800;
+  text-decoration: none;
+}
 .footnote { margin: 12px auto 0; color: #87928c; font-size: 11px; }
 #error { color: #ad3024; font-size: 12px; }
